@@ -358,4 +358,18 @@ class NativeBridge {
     return await _channel
         .invokeMethod('setRootPassword', {'password': password});
   }
+
+  // --- Auto Deploy ---
+
+  static Future<bool> isAutoDeployMode() async {
+    return await _channel.invokeMethod('isAutoDeployMode');
+  }
+
+  static Future<bool> isAutoDeployComplete() async {
+    return await _channel.invokeMethod('isAutoDeployComplete');
+  }
+
+  static Future<bool> triggerAutoDeploy() async {
+    return await _channel.invokeMethod('triggerAutoDeploy');
+  }
 }

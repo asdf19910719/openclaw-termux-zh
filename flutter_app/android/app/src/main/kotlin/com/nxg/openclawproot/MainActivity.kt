@@ -832,6 +832,30 @@ class MainActivity : FlutterActivity() {
                         }
                     }.start()
                 }
+                "isAutoDeployMode" -> {
+                    val prefs = applicationContext.getSharedPreferences(
+                        "openclaw_auto_deploy", Context.MODE_PRIVATE
+                    )
+                    val active = prefs.getBoolean(BootReceiver.PREF_AUTO_DEPLOY_ACTIVE, false)
+                    val complete = prefs.getBoolean(BootReceiver.PREF_AUTO_DEPLOY_COMPLETE, false)
+                    result.success(active || complete)
+                }
+                "isAutoDeployComplete" -> {
+                    val prefs = applicationContext.getSharedPreferences(
+                        "openclaw_auto_deploy", Context.MODE_PRIVATE
+                    )
+                    result.success(prefs.getBoolean(BootReceiver.PREF_AUTO_DEPLOY_COMPLETE, false))
+                }
+                "triggerAutoDeploy" -> {
+                    Thread {
+                        try {
+                            HeadlessSetupService.start(applicationContext)
+                            runOnUiThread { result.success(true) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("AUTO_DEPLOY_ERROR", e.message, null) }
+                        }
+                    }.start()
+                }
                 else -> {
                     result.notImplemented()
                 }

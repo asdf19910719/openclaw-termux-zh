@@ -45,6 +45,7 @@ flutter:
     - assets/ic_launcher.png
     - assets/bootstrap/
     - assets/sample_configs/openclaw/
+    - assets/auto_config/
   fonts:
     - family: DejaVuSansMono
       fonts:

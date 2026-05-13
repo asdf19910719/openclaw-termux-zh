@@ -1,0 +1,5 @@
+{
+  "configServerUrl": "",
+  "description": "Auto-deploy bootstrap configuration. Set configServerUrl to enable per-device API key provisioning. Leave empty to use batch key only.",
+  "fallbackToBatchKey": true
+}

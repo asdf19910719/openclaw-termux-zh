@@ -819,6 +819,54 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
     }
   }
 
+  Future<void> replaceApiKey({
+    required String apiKey,
+    required String provider,
+    required String model,
+    String? baseUrl,
+  }) async {
+    final config = await ProviderConfigService.readConfig();
+    final providers = config['providers'] as Map<String, dynamic>? ?? {};
+
+    final providerEntry = <String, dynamic>{
+      'apiKey': apiKey,
+      if (baseUrl != null && baseUrl.isNotEmpty) 'baseUrl': baseUrl,
+      'models': [model],
+    };
+
+    final configMap = <String, dynamic>{};
+    try {
+      final content = await NativeBridge.readRootfsFile('root/.openclaw/openclaw.json');
+      if (content != null && content.isNotEmpty) {
+        configMap.addAll(Map<String, dynamic>.from(jsonDecode(content) as Map));
+      }
+    } catch (_) {}
+
+    final models = configMap['models'] as Map<String, dynamic>? ?? {};
+    final existingProviders = models['providers'] as Map<String, dynamic>? ?? {};
+    existingProviders[provider] = providerEntry;
+    models['providers'] = existingProviders;
+    configMap['models'] = models;
+
+    final agents = configMap['agents'] as Map<String, dynamic>? ?? {};
+    final defaults = agents['defaults'] as Map<String, dynamic>? ?? {};
+    final modelSection = defaults['model'] as Map<String, dynamic>? ?? {};
+    modelSection['primary'] = model;
+    defaults['model'] = modelSection;
+    agents['defaults'] = defaults;
+    configMap['agents'] = agents;
+
+    await NativeBridge.writeRootfsFile(
+      'root/.openclaw/openclaw.json',
+      const JsonEncoder.withIndent('  ').convert(configMap),
+    );
+
+    _updateState(_state.copyWith(logs: [
+      ..._state.logs,
+      _ts('[INFO] API key replaced (provider: $provider). Gateway will hot-reload.'),
+    ]));
+  }
+
   void dispose() {
     _cancelAllTimers();
     _logSubscription?.cancel();

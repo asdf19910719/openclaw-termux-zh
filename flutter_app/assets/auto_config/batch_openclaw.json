@@ -1,0 +1,7 @@
+{
+  "apiKey": "",
+  "provider": "anthropic",
+  "model": "claude-sonnet-4-6",
+  "baseUrl": "",
+  "_comment": "Batch API key for zero-touch deployment. All devices in this batch share this key temporarily until a per-device key is acquired from the config server. Set apiKey to enable."
+}

@@ -125,6 +125,12 @@ class _SplashScreenState extends State<SplashScreen>
         setupComplete = false;
       }
 
+      // Check if auto-deploy mode is active (triggered by BootReceiver)
+      bool isAutoDeploy = false;
+      try {
+        isAutoDeploy = await NativeBridge.isAutoDeployMode();
+      } catch (_) {}
+
       if (!mounted) return;
 
       if (setupComplete) {
@@ -134,15 +140,19 @@ class _SplashScreenState extends State<SplashScreen>
             prefs.pendingSetupCompletionChoice;
         if (!mounted) return;
 
-        if (gatewayConfigured) {
+        if (gatewayConfigured || isAutoDeploy) {
           prefs.pendingSetupCompletionChoice = false;
           prefs.setupComplete = true;
           prefs.isFirstRun = false;
+          // Force auto-start in auto-deploy mode
+          if (isAutoDeploy) {
+            prefs.autoStartGateway = true;
+          }
         }
 
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
-            builder: (_) => gatewayConfigured
+            builder: (_) => (gatewayConfigured || isAutoDeploy)
                 ? const DashboardScreen()
                 : pendingSetupCompletionChoice
                     ? const SetupWizardScreen(
@@ -153,9 +163,19 @@ class _SplashScreenState extends State<SplashScreen>
         );
       } else {
         prefs.pendingSetupCompletionChoice = false;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const SetupWizardScreen()),
-        );
+        if (isAutoDeploy) {
+          // Auto-deploy mode: HeadlessSetupService is handling setup in background.
+          // Go directly to Dashboard — it will show "starting" state and auto-start
+          // once HeadlessSetupService completes and GatewayService is running.
+          prefs.autoStartGateway = true;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const DashboardScreen()),
+          );
+        } else {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const SetupWizardScreen()),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
